@@ -102,6 +102,26 @@ const res = await fetchWithRetry(
 );
 ```
 
+#### **Rate limit headers**
+
+Quote endpoint responses include the following HTTP headers, allowing your integration to monitor its rate limit usage.
+
+| Header                  | Description                                                                 |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `X-RateLimit-Limit`     | Maximum number of requests allowed within the applicable rate limit window. |
+| `X-RateLimit-Remaining` | Number of requests remaining in the current rate limit window.              |
+| `X-RateLimit-Reset`     | Time at which the current rate limit window resets.                         |
+
+Use these headers to track your remaining quota and adjust your request frequency before reaching the limit.
+
+When the remaining quota is low, reduce the frequency of quote requests or temporarily pause automatic quote refreshes.
+
+If you receive a `429 Too Many Requests` response, always respect the `Retry-After` header before retrying.
+
+{% hint style="info" %}
+Rate limit headers help you prevent rejected requests rather than react to them. Monitoring your remaining quota is particularly useful for high-volume integrations.
+{% endhint %}
+
 #### Need a higher limit?
 
 If your integration needs more than the default quota, reach out through [contact](mailto:contact@aurora.dev) with your API key and expected request volume.
