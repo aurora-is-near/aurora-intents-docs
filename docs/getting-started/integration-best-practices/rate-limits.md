@@ -11,12 +11,12 @@ Aurora Intents API endpoints are rate-limited to keep the service responsive for
 | Window     | Maximum requests |
 | ---------- | ---------------- |
 | 10 seconds | 100              |
-| 1 hour     | 2000             |
+| 1 hour     | 5000             |
 
 Both windows are enforced simultaneously. Windows are fixed and aligned to the clock: the 10-second window resets every 10 seconds, and the hourly window resets at the top of each hour.
 
 {% hint style="warning" %}
-**Rejected requests count toward the hourly limit.** A request rejected due to the 10-second limit still counts as one of your 2000 hourly requests. A retry loop that ignores `Retry-After` can exhaust the hourly quota in minutes.
+**Rejected requests count toward the hourly limit.** A request rejected due to the 10-second limit still counts as one of your 5000 hourly requests. A retry loop that ignores `Retry-After` can exhaust the hourly quota in minutes.
 {% endhint %}
 
 Each API key has its own counters. If you run several integrations, use a separate API key for each one so that one integration cannot exhaust the quota of another. See api-keys-and-fees.md.
