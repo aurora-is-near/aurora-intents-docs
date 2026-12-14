@@ -1,3 +1,7 @@
+---
+icon: gears
+---
+
 # Actions
 
 {% hint style="warning" %}
