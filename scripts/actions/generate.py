@@ -2,14 +2,18 @@
 
 import argparse
 import json
+import logging
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 
 
+LOGGER = logging.getLogger(__name__)
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[2] / "docs/intents-connect/actions.md"
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9._-]*")
+LONE_SURROGATE = re.compile(r"[\ud800-\udfff]")
 MARKER = re.compile(
     r"^(?P<blank>\n?)[ \t]*<!--[ \t]*"
     r"(?P<slot>actions-list|other-categories|category\((?P<category>[^\n]*)\))"
@@ -42,13 +46,69 @@ def markdown_text(value):
 
 
 def read_json(path):
+    if not path.is_file():
+        raise ValueError(f"{path.name}: missing or not a regular file")
     try:
         result = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as error:
-        raise ValueError(f"{path}: {error}") from error
+    except (ValueError, RecursionError) as error:
+        raise ValueError(f"{path.name}: {error}") from error
     if not isinstance(result, dict):
-        raise ValueError(f"{path}: expected a JSON object")
+        raise ValueError(f"{path.name}: expected a JSON object")
     return result
+
+
+def load_action(directory):
+    config_path = directory / "userdoc.json"
+    body_path = directory / "userdoc.md"
+    if not any(path.exists() or path.is_symlink() for path in (config_path, body_path)):
+        return None
+    config = read_json(config_path)
+    included = config.get("includeInDocumentation")
+    if included is False:
+        return None
+    if included is not True:
+        raise ValueError("userdoc.json: includeInDocumentation must be a boolean")
+    if not body_path.is_file():
+        raise ValueError("userdoc.md: missing or not a regular file")
+
+    category = config.get("category")
+    order = config.get("order")
+    if category is not None and (not isinstance(category, str) or LONE_SURROGATE.search(category)):
+        raise ValueError("userdoc.json: category must be a UTF-8 string or null")
+    if order is not None and type(order) not in (int, float):
+        raise ValueError("userdoc.json: order must be a number or null")
+    if isinstance(order, float) and not isfinite(order):
+        raise ValueError("userdoc.json: order must be finite")
+
+    definition = read_json(directory / "definition.json")
+    action_id = definition.get("id")
+    version = definition.get("version")
+    supported_chains = definition.get("supportedChains")
+    if not isinstance(action_id, str) or not IDENTIFIER.fullmatch(action_id):
+        raise ValueError("definition.json: expected a lowercase action ID")
+    if type(version) is not int or version < 0:
+        raise ValueError("definition.json: version must be a nonnegative integer")
+    if not isinstance(supported_chains, list) or not supported_chains or not all(
+        isinstance(chain, str) and IDENTIFIER.fullmatch(chain) for chain in supported_chains
+    ):
+        raise ValueError("definition.json: supportedChains must be a nonempty array of chain IDs")
+    if len(set(supported_chains)) != len(supported_chains):
+        raise ValueError("definition.json: supportedChains must contain unique chain IDs")
+
+    name = read_json(directory / "meta.json").get("name")
+    if not isinstance(name, str) or not name.strip() or LONE_SURROGATE.search(name):
+        raise ValueError("meta.json: name must be a nonempty UTF-8 string")
+    with body_path.open(encoding="utf-8", newline="") as body_file:
+        body = body_file.read()
+    return Action(
+        name=name.strip(),
+        action_id=action_id,
+        category=(category or "").strip() or "Other",
+        order=order,
+        version=version,
+        supported_chains=tuple(supported_chains),
+        body=body,
+    )
 
 
 def load_categories(catalog):
@@ -57,56 +117,17 @@ def load_categories(catalog):
     categories = defaultdict(list)
     anchors = set()
     for directory in sorted(catalog.iterdir()):
-        config_path = directory / "userdoc.json"
-        body_path = directory / "userdoc.md"
-        if not (config_path.is_file() and body_path.is_file()):
+        try:
+            action = load_action(directory)
+            if action is None:
+                continue
+            if action.anchor in anchors:
+                raise ValueError(f"duplicate action {action.anchor}")
+        except (OSError, ValueError) as error:
+            LOGGER.warning("Skipping action in %s: %s", directory, error)
             continue
-        config = read_json(config_path)
-        if config.get("includeInDocumentation") is not True:
-            continue
-
-        category = config.get("category")
-        order = config.get("order")
-        if category is not None and not isinstance(category, str):
-            raise ValueError(f"{config_path}: category must be a string or null")
-        if order is not None and type(order) not in (int, float):
-            raise ValueError(f"{config_path}: order must be a number or null")
-        category = (category or "").strip() or "Other"
-
-        definition_path = directory / "definition.json"
-        definition = read_json(definition_path)
-        action_id = definition.get("id")
-        version = definition.get("version")
-        supported_chains = definition.get("supportedChains")
-        if not isinstance(action_id, str) or not IDENTIFIER.fullmatch(action_id):
-            raise ValueError(f"{definition_path}: expected a lowercase action ID")
-        if type(version) is not int or version < 0:
-            raise ValueError(f"{definition_path}: version must be a nonnegative integer")
-        if not isinstance(supported_chains, list) or not supported_chains or not all(
-            isinstance(chain, str) and IDENTIFIER.fullmatch(chain) for chain in supported_chains
-        ):
-            raise ValueError(f"{definition_path}: supportedChains must be a nonempty array of chain IDs")
-        anchor = f"{action_id}-v{version}"
-        if anchor in anchors:
-            raise ValueError(f"{definition_path}: duplicate action {anchor}")
-        anchors.add(anchor)
-
-        meta_path = directory / "meta.json"
-        name = read_json(meta_path).get("name")
-        if not isinstance(name, str) or not name.strip():
-            raise ValueError(f"{meta_path}: name must be a nonempty string")
-        with body_path.open(encoding="utf-8", newline="") as body_file:
-            body = body_file.read()
-        action = Action(
-            name=name.strip(),
-            action_id=action_id,
-            category=category,
-            order=order,
-            version=version,
-            supported_chains=tuple(supported_chains),
-            body=body,
-        )
-        categories[category.lower()].append(action)
+        anchors.add(action.anchor)
+        categories[action.category.lower()].append(action)
 
     for actions in categories.values():
         actions.sort(key=lambda action: (
@@ -188,6 +209,7 @@ def generate_page(template, categories):
 
 
 def main():
+    logging.basicConfig(format="%(levelname)s: %(message)s")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("catalog", type=Path, help="actions directory or catalog checkout")
     parser.add_argument("template", type=Path, help="Markdown template with injection markers")

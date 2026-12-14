@@ -17,6 +17,10 @@ The command writes `docs/intents-connect/actions.md`. An optional third path
 lets you write the result elsewhere. Edit the template or the catalog's
 `userdoc` files to update the page, then regenerate it.
 
+The generator logs the first error for each invalid action to standard error
+and skips that action. If valid entries share an ID and version, it keeps the
+first directory by name and logs the duplicates it skips.
+
 Put each template marker on its own line.
 
 - `<!-- actions-list -->` inserts the linked overview. If omitted, the overview starts the page.
