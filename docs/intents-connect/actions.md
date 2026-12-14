@@ -1,32 +1,14 @@
 # Actions
 
-Intents Connect actions package common workflows into a set of inputs. Choose an action to see which assets and chains it supports and examples you can adapt.
+{% hint style="warning" %}
+Intents Connect actions are in alpha. Available actions, their inputs, and API behavior may change.
+{% endhint %}
+
+Actions are versioned workflows for common on-chain operations. Building execution requests for such operations directly requires complex details such as contract addresses, function calls, and their arguments. With an action, you only supply simpler values such as the chain, asset or amount, and Intents Connect builds the complete execution request for you.
+
+Each action below lists its ID, version, supported chains, input fields, and JSON examples. Resolve your chosen action using its ID, version, and inputs, then use the returned request to create an execution.
 
 - Aave V3: [Borrow on Aave V3](#aave-v3-borrow-v3), [Add collateral on Aave V3](#aave-v3-supply-v1), [Repay on Aave V3](#aave-v3-repay-v1), [Withdraw collateral from Aave V3](#aave-v3-withdraw-v1)
-
-## Resolve an action
-
-Use the `id` and numeric `version` shown under the action heading. Pass one of the action's JSON examples as `inputs`. The response contains the execution payload in `result.execution`.
-
-```javascript
-async function resolveAction(id, version, inputs) {
-  const response = await fetch(
-    `https://intents-connect-api.aurora.dev/api/v1/actions/${id}/resolve`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version, inputs }),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(`Action resolution failed (${response.status}): ${await response.text()}`);
-  }
-
-  const { result } = await response.json();
-  return result.execution;
-}
-```
 
 ## Aave V3
 
@@ -34,8 +16,9 @@ These actions manage the Aave V3 position held by your [intermediary account](de
 
 ### Borrow on Aave V3 <a href="#aave-v3-borrow-v3" id="aave-v3-borrow-v3"></a>
 
-`id: aave-v3-borrow`\
-`version: 3`
+id: `aave-v3-borrow`\
+version: `3`\
+supported chains: `base, arb, pol`
 
 Supply collateral to Aave V3 and borrow USDC or USDT at a variable rate. The collateral and debt belong to your intermediary account. The borrowed tokens go to the recipient address you choose on the Aave market's chain.
 
@@ -94,8 +77,9 @@ Supply 0.001 cbBTC on Base and borrow 25 USDC.
 
 ### Add collateral on Aave V3 <a href="#aave-v3-supply-v1" id="aave-v3-supply-v1"></a>
 
-`id: aave-v3-supply`\
-`version: 1`
+id: `aave-v3-supply`\
+version: `1`\
+supported chains: `base, arb, pol`
 
 Add collateral to the Aave V3 position held by your intermediary account. You can bridge a token into eligible collateral or supply collateral already held by the account. Adding collateral can improve an open loan's health factor.
 
@@ -146,8 +130,9 @@ Supply 0.25 WETH on Polygon from your intermediary account's balance.
 
 ### Repay on Aave V3 <a href="#aave-v3-repay-v1" id="aave-v3-repay-v1"></a>
 
-`id: aave-v3-repay`\
-`version: 1`
+id: `aave-v3-repay`\
+version: `1`\
+supported chains: `base, arb, pol`
 
 Repay some or all of your intermediary account's variable-rate Aave V3 debt. You can bridge into the token you owe or use that token from the account's existing balance.
 
@@ -198,8 +183,9 @@ Request a quote from SOL into 500 USDT on Arbitrum. Review the fee and expected 
 
 ### Withdraw collateral from Aave V3 <a href="#aave-v3-withdraw-v1" id="aave-v3-withdraw-v1"></a>
 
-`id: aave-v3-withdraw`\
-`version: 1`
+id: `aave-v3-withdraw`\
+version: `1`\
+supported chains: `base, arb, pol`
 
 Withdraw collateral from your intermediary account's Aave V3 position and send it to a wallet. You can receive the collateral on its own chain or use 1Click to receive another supported asset.
 

@@ -9,6 +9,7 @@ from pathlib import Path
 
 
 DEFAULT_OUTPUT = Path(__file__).resolve().parents[2] / "docs/intents-connect/actions.md"
+IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9._-]*")
 MARKER = re.compile(
     r"^(?P<blank>\n?)[ \t]*<!--[ \t]*"
     r"(?P<slot>actions-list|other-categories|category\((?P<category>[^\n]*)\))"
@@ -24,6 +25,7 @@ class Action:
     category: str
     order: int | float | None
     version: int
+    supported_chains: tuple[str, ...]
     body: str
 
     @property
@@ -75,10 +77,15 @@ def load_categories(catalog):
         definition = read_json(definition_path)
         action_id = definition.get("id")
         version = definition.get("version")
-        if not isinstance(action_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", action_id):
+        supported_chains = definition.get("supportedChains")
+        if not isinstance(action_id, str) or not IDENTIFIER.fullmatch(action_id):
             raise ValueError(f"{definition_path}: expected a lowercase action ID")
         if type(version) is not int or version < 0:
             raise ValueError(f"{definition_path}: version must be a nonnegative integer")
+        if not isinstance(supported_chains, list) or not supported_chains or not all(
+            isinstance(chain, str) and IDENTIFIER.fullmatch(chain) for chain in supported_chains
+        ):
+            raise ValueError(f"{definition_path}: supportedChains must be a nonempty array of chain IDs")
         anchor = f"{action_id}-v{version}"
         if anchor in anchors:
             raise ValueError(f"{definition_path}: duplicate action {anchor}")
@@ -90,7 +97,15 @@ def load_categories(catalog):
             raise ValueError(f"{meta_path}: name must be a nonempty string")
         with body_path.open(encoding="utf-8", newline="") as body_file:
             body = body_file.read()
-        action = Action(name.strip(), action_id, category, order, version, body)
+        action = Action(
+            name=name.strip(),
+            action_id=action_id,
+            category=category,
+            order=order,
+            version=version,
+            supported_chains=tuple(supported_chains),
+            body=body,
+        )
         categories[category.lower()].append(action)
 
     for actions in categories.values():
@@ -104,7 +119,12 @@ def render_actions(actions, titles):
     sections = []
     for action in actions:
         heading = f'### {titles[action.anchor]} <a href="#{action.anchor}" id="{action.anchor}"></a>'
-        metadata = f"`id: {action.action_id}`\\\n`version: {action.version}`"
+        chains = ", ".join(action.supported_chains)
+        metadata = "\\\n".join((
+            f"id: `{action.action_id}`",
+            f"version: `{action.version}`",
+            f"supported chains: `{chains}`",
+        ))
         section = f"{heading}\n\n{metadata}\n\n{action.body}"
         sections.append(section if section.endswith("\n") else f"{section}\n")
     return "\n".join(sections)

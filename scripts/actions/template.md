@@ -1,32 +1,14 @@
 # Actions
 
-Intents Connect actions package common workflows into a set of inputs. Choose an action to see which assets and chains it supports and examples you can adapt.
+{% hint style="warning" %}
+Intents Connect actions are in alpha. Available actions, their inputs, and API behavior may change.
+{% endhint %}
+
+Actions are versioned workflows for common on-chain operations. Building execution requests for such operations directly requires complex details such as contract addresses, function calls, and their arguments. With an action, you only supply simpler values such as the chain, asset or amount, and Intents Connect builds the complete execution request for you.
+
+Each action below lists its ID, version, supported chains, input fields, and JSON examples. Resolve your chosen action using its ID, version, and inputs, then use the returned request to create an execution.
 
 <!-- actions-list -->
-
-## Running an action
-
-Use the `id` and numeric `version` shown under the action heading. Pass one of the action's JSON examples as `inputs`. The response contains the execution payload in `result.execution`.
-
-```javascript
-async function resolveAction(id, version, inputs) {
-  const response = await fetch(
-    `https://intents-connect-api.aurora.dev/api/v1/actions/${id}/resolve`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ version, inputs }),
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(`Action resolution failed (${response.status}): ${await response.text()}`);
-  }
-
-  const { result } = await response.json();
-  return result.execution;
-}
-```
 
 ## Aave V3
 
