@@ -20,6 +20,7 @@
 
 * [What is Intents Connect?](intents-connect/readme-1.md)
 * [Supported Chains](intents-connect/supported-chains.md)
+* [Actions](intents-connect/actions.md)
 * [Deep dive](intents-connect/deep-dive/README.md)
   * [How It Works](intents-connect/deep-dive/how-it-works.md)
   * [Security & Trust Model](intents-connect/deep-dive/security-and-trust-model.md)
