@@ -202,6 +202,7 @@ Withdraw collateral from your intermediary account's Aave V3 position and send i
 | `slippageTolerance` | Integer, optional | Payout slippage in basis points. Use 1–10,000. The default is `100` (1%). |
 | `deadline` | RFC 3339 date-time, optional | The payout quote deadline. The execution API supplies a default when omitted. |
 | `dry` | Boolean, optional | Set `true` to preview the payout quote and fees at execution creation. Defaults to `false`. |
+| `publicKey` | String, required for TON origin wallets, optional otherwise | Your origin wallet's public key in `ed25519:<base58>` format. Include it for both fee previews and live withdrawals from a TON wallet. Defaults to an empty string. |
 
 Check your available collateral before choosing an amount. With debt outstanding, Aave can only release collateral if the remaining position still meets its collateral requirements. To close the position, repay the debt before withdrawing the remaining collateral. Preview the payout to see how much the recipient is expected to get after fees.
 
