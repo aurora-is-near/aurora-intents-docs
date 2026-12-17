@@ -31,6 +31,8 @@ class Action:
     version: int
     supported_chains: tuple[str, ...]
     body: str
+    tags: tuple[str, ...] = ()
+    description: str = ""
 
     @property
     def anchor(self):
@@ -95,9 +97,18 @@ def load_action(directory):
     if len(set(supported_chains)) != len(supported_chains):
         raise ValueError("definition.json: supportedChains must contain unique chain IDs")
 
-    name = read_json(directory / "meta.json").get("name")
+    meta = read_json(directory / "meta.json")
+    name = meta.get("name")
+    tags = meta.get("tags", [])
+    description = meta.get("description", "")
     if not isinstance(name, str) or not name.strip() or LONE_SURROGATE.search(name):
         raise ValueError("meta.json: name must be a nonempty UTF-8 string")
+    if not isinstance(tags, list) or not all(
+        isinstance(tag, str) and not LONE_SURROGATE.search(tag) for tag in tags
+    ):
+        raise ValueError("meta.json: tags must be an array of UTF-8 strings")
+    if not isinstance(description, str) or LONE_SURROGATE.search(description):
+        raise ValueError("meta.json: description must be a UTF-8 string")
     with body_path.open(encoding="utf-8", newline="") as body_file:
         body = body_file.read()
     return Action(
@@ -108,6 +119,8 @@ def load_action(directory):
         version=version,
         supported_chains=tuple(supported_chains),
         body=body,
+        tags=tuple(tags),
+        description=description.strip(),
     )
 
 
@@ -151,11 +164,31 @@ def render_actions(actions, titles):
     return "\n".join(sections)
 
 
+def render_action_table(actions, titles):
+    rows = []
+    for action in actions:
+        cells = (
+            f"[{titles[action.anchor]}](#{action.anchor})",
+            f"`{action.action_id}` (v{action.version})",
+            ", ".join(f"`{chain}`" for chain in action.supported_chains),
+            ", ".join(markdown_text(tag) for tag in action.tags),
+            markdown_text(action.description),
+        )
+        rows.append("| " + " | ".join(cell.replace("|", r"\|") for cell in cells) + " |\n")
+    if not rows:
+        return ""
+    return (
+        "| Action | ID + Version | Chains | Tags | Short Description |\n"
+        "| --- | --- | --- | --- | --- |\n"
+        + "".join(rows)
+    )
+
+
 def generate_page(template, categories):
     markers = list(MARKER.finditer(template))
     slots = [marker["slot"] for marker in markers]
     named_categories = [marker["category"].strip() for marker in markers if marker["category"] is not None]
-    category_names = {name.lower(): name for name in named_categories}
+    category_names = {name.lower() for name in named_categories}
     if any(slots.count(slot) > 1 for slot in ("actions-list", "other-categories")):
         raise ValueError("actions-list and other-categories may each appear only once")
     if "" in category_names or len(category_names) != len(named_categories):
@@ -165,7 +198,7 @@ def generate_page(template, categories):
     version_counts = Counter(action.action_id for action in page_actions)
     titles = {action.anchor: action.title(version_counts[action.action_id] > 1) for action in page_actions}
 
-    remaining = sorted(categories.keys() - category_names.keys())
+    remaining = sorted(categories.keys() - category_names)
     other_sections = "\n".join(
         f"## {markdown_text(categories[key][0].category)}\n\n{render_actions(categories[key], titles)}"
         for key in remaining
@@ -180,27 +213,26 @@ def generate_page(template, categories):
     if "other-categories" not in slots:
         category_order.extend(remaining)
 
-    overview = []
-    for key in category_order:
-        if key in categories:
-            actions = categories[key]
-            label = markdown_text(category_names.get(key, actions[0].category))
-            links = ", ".join(f"[{titles[action.anchor]}](#{action.anchor})" for action in actions)
-            overview.append(f"- {label}: {links}\n")
-    action_list = "".join(overview)
+    action_table = render_action_table(
+        (action for key in category_order for action in categories.get(key, ())), titles
+    )
 
     def replace(marker):
         if marker["slot"] == "actions-list":
-            content = action_list
-        elif marker["slot"] == "other-categories":
+            if not action_table:
+                return ""
+            before = "\n" if marker.start() or marker["blank"] else ""
+            after = "\n" if template[marker.end():marker.end() + 1] not in ("", "\n") else ""
+            return f"{before}{action_table}{after}"
+        if marker["slot"] == "other-categories":
             content = other_sections
         else:
             content = render_actions(categories.get(marker["category"].strip().lower(), ()), titles)
         return f'{marker["blank"]}{content}' if content else ""
 
     page = MARKER.sub(replace, template)
-    if action_list and "actions-list" not in slots:
-        page = f"{action_list}\n{page}"
+    if action_table and "actions-list" not in slots:
+        page = f"{action_table}\n{page}"
     if other_sections and "other-categories" not in slots:
         if page and not page.endswith("\n\n"):
             page += "\n" if page.endswith("\n") else "\n\n"
