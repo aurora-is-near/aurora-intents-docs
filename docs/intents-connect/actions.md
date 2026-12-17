@@ -14,10 +14,10 @@ Each action below lists its ID, version, supported chains, input fields, and JSO
 
 | Action | ID + Version | Chains | Tags | Short Description |
 | --- | --- | --- | --- | --- |
-| [Borrow on Aave V3](#aave-v3-borrow-v3) | `aave-v3-borrow` (v3) | `base`, `arb`, `pol` | aave, borrow | Bridge any asset into collateral on Base, Arbitrum or Polygon, supply it to Aave V3 for your EVM intermediary, borrow USDC or USDT at the variable rate and send it to a recipient. |
-| [Add collateral on Aave V3](#aave-v3-supply-v1) | `aave-v3-supply` (v1) | `base`, `arb`, `pol` | aave, borrow | Bridge any asset into ETH, cbBTC or POL on Base, Arbitrum or Polygon and supply it to Aave V3 as more collateral for your EVM intermediary's position, or supply collateral it already holds. |
-| [Repay on Aave V3](#aave-v3-repay-v1) | `aave-v3-repay` (v1) | `base`, `arb`, `pol` | aave, borrow | Bridge any asset into USDC or USDT on Base, Arbitrum or Polygon and repay your EVM intermediary's variable debt on Aave V3 with it, or repay with debt token it already holds. |
-| [Withdraw collateral from Aave V3](#aave-v3-withdraw-v1) | `aave-v3-withdraw` (v1) | `base`, `arb`, `pol` | aave, borrow | Withdraw your EVM intermediary's collateral from Aave V3 on Base, Arbitrum or Polygon and pay it out through 1Click, as itself or as any asset, to a recipient. |
+| [Borrow on Aave V3](#aave-v3-borrow-v3) | `aave-v3-borrow` (v3) | `base`, `arb`, `pol` | `aave`, `borrow` | Bridge any asset into collateral on Base, Arbitrum or Polygon, supply it to Aave V3 for your EVM intermediary, borrow USDC or USDT at the variable rate and send it to a recipient. |
+| [Add collateral on Aave V3](#aave-v3-supply-v1) | `aave-v3-supply` (v1) | `base`, `arb`, `pol` | `aave`, `borrow` | Bridge any asset into ETH, cbBTC or POL on Base, Arbitrum or Polygon and supply it to Aave V3 as more collateral for your EVM intermediary's position, or supply collateral it already holds. |
+| [Repay on Aave V3](#aave-v3-repay-v1) | `aave-v3-repay` (v1) | `base`, `arb`, `pol` | `aave`, `borrow` | Bridge any asset into USDC or USDT on Base, Arbitrum or Polygon and repay your EVM intermediary's variable debt on Aave V3 with it, or repay with debt token it already holds. |
+| [Withdraw collateral from Aave V3](#aave-v3-withdraw-v1) | `aave-v3-withdraw` (v1) | `base`, `arb`, `pol` | `aave`, `borrow` | Withdraw your EVM intermediary's collateral from Aave V3 on Base, Arbitrum or Polygon and pay it out through 1Click, as itself or as any asset, to a recipient. |
 
 ## Aave V3
 
@@ -27,7 +27,7 @@ These actions manage the Aave V3 position held by your [intermediary account](de
 
 id: `aave-v3-borrow`\
 version: `3`\
-supported chains: `base, arb, pol`
+supported chains: `base`, `arb`, `pol`
 
 Supply collateral to Aave V3 and borrow USDC or USDT at a variable rate. The collateral and debt belong to your intermediary account. The borrowed tokens go to the recipient address you choose on the Aave market's chain.
 
@@ -88,7 +88,7 @@ Supply 0.001 cbBTC on Base and borrow 25 USDC.
 
 id: `aave-v3-supply`\
 version: `1`\
-supported chains: `base, arb, pol`
+supported chains: `base`, `arb`, `pol`
 
 Add collateral to the Aave V3 position held by your intermediary account. You can bridge a token into eligible collateral or supply collateral already held by the account. Adding collateral can improve an open loan's health factor.
 
@@ -141,7 +141,7 @@ Supply 0.25 WETH on Polygon from your intermediary account's balance.
 
 id: `aave-v3-repay`\
 version: `1`\
-supported chains: `base, arb, pol`
+supported chains: `base`, `arb`, `pol`
 
 Repay some or all of your intermediary account's variable-rate Aave V3 debt. You can bridge into the token you owe or use that token from the account's existing balance.
 
@@ -194,7 +194,7 @@ Request a quote from SOL into 500 USDT on Arbitrum. Review the fee and expected 
 
 id: `aave-v3-withdraw`\
 version: `1`\
-supported chains: `base, arb, pol`
+supported chains: `base`, `arb`, `pol`
 
 Withdraw collateral from your intermediary account's Aave V3 position and send it to a wallet. You can receive the collateral on its own chain or use 1Click to receive another supported asset.
 

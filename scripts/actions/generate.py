@@ -153,11 +153,11 @@ def render_actions(actions, titles):
     sections = []
     for action in actions:
         heading = f'### {titles[action.anchor]} <a href="#{action.anchor}" id="{action.anchor}"></a>'
-        chains = ", ".join(action.supported_chains)
+        chains = ", ".join(f"`{chain}`" for chain in action.supported_chains)
         metadata = "\\\n".join((
             f"id: `{action.action_id}`",
             f"version: `{action.version}`",
-            f"supported chains: `{chains}`",
+            f"supported chains: {chains}",
         ))
         section = f"{heading}\n\n{metadata}\n\n{action.body}"
         sections.append(section if section.endswith("\n") else f"{section}\n")
@@ -171,7 +171,7 @@ def render_action_table(actions, titles):
             f"[{titles[action.anchor]}](#{action.anchor})",
             f"`{action.action_id}` (v{action.version})",
             ", ".join(f"`{chain}`" for chain in action.supported_chains),
-            ", ".join(markdown_text(tag) for tag in action.tags),
+            ", ".join(f"`{markdown_text(tag)}`" for tag in action.tags),
             markdown_text(action.description),
         )
         rows.append("| " + " | ".join(cell.replace("|", r"\|") for cell in cells) + " |\n")
